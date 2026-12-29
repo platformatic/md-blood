@@ -28,22 +28,16 @@ A failure before step 5 leaves the repository and npm untouched. If publishing f
 
 ## One-time npm setup
 
-Publishing uses npm trusted publishing (GitHub OIDC), so no token is stored in the repository. npm only lets you configure a trusted publisher for a package that exists, so each of the three packages needs a placeholder version first. Logged in to npm with 2FA, from a checkout:
+Publishing uses npm trusted publishing (GitHub OIDC), so no token is stored in the repository. npm only lets you configure a trusted publisher for a package that exists, so each of the three packages needs a placeholder version first. One script does all of it, and optionally the first release:
 
 ```sh
-for name in md-blood md-blood-linux-x64-gnu md-blood-darwin-arm64; do
-  dir=$(mktemp -d)
-  (cd "$dir" &&
-    npm init -y > /dev/null &&
-    npm pkg set name="$name" version=0.0.0-bootstrap.0 \
-      repository.type=git repository.url=git+https://github.com/platformatic/md-blood.git &&
-    npm publish --access public --tag bootstrap)
-  npm trust github "$name" --file publish.yml --repo platformatic/md-blood --allow-publish -y
-done
+./scripts/bootstrap-npm.sh 0.1.0
 ```
 
-Then cut the first real release within two days, so the first OIDC publish validates the configuration. The workflow file must keep the name `publish.yml`.
+It logs you in to npm if needed, and for each package publishes `0.0.0-bootstrap.0` and registers `publish.yml` as the trusted publisher; npm asks for your 2FA code as it goes. Given a version, it then runs the publish workflow and waits for it. Without one it stops after the npm setup; release within two days so the first OIDC publish validates the configuration.
+
+Steps already done are skipped, so the script is safe to run again. `--dry-run` changes nothing. The workflow file must keep the name `publish.yml`.
 
 ## Adding a target
 
-Add the triple to `napi.targets` in `package.json` and a row to the `build` matrix in `publish.yml` (and to `ci.yml`), then do the one-time npm setup for the new `md-blood-<platform>` package. The clean-project check in `publish.yml` runs on Linux x64 only.
+Add the triple to `napi.targets` in `package.json` and a row to the `build` matrix in `publish.yml` (and to `ci.yml`), add the new `md-blood-<platform>` package to `PACKAGES` in `scripts/bootstrap-npm.sh`, and run that script again. The clean-project check in `publish.yml` runs on Linux x64 only.
