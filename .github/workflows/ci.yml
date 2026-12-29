@@ -37,6 +37,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Fetch the Blood packages pinned in package.lock
+        run: blood pkg fetch
+
       - run: npm run build
 
       - name: Registration is committed and up to date

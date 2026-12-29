@@ -103,11 +103,12 @@ curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
 export PATH="$HOME/.blood/bin:$PATH"
 
 npm install
+blood pkg fetch
 npm run build
 npm test
 ```
 
-`npm run build` compiles `src/lib.blood` to `md-blood.<platform>.node` and generates `binding.js`, the loader that `index.js` wraps.
+`blood pkg fetch` downloads the `md` package pinned in `package.lock`. `npm run build` compiles `src/lib.blood` to `md-blood.<platform>.node` and generates `binding.js`, the loader that `index.js` wraps.
 
 ## Benchmark
 
