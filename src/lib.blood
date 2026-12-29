@@ -1,0 +1,65 @@
+// Node.js bindings for Blood's `md` package. The JavaScript API in `index.js`
+// wraps these exports: it validates options and turns them into the plain
+// arguments used here.
+namespace md_blood
+
+fn flavor_of(name: str) -> md.Flavor {
+    if name == "commonmark" { md.Flavor.CommonMark }
+    else if name == "gfm" { md.Flavor.Gfm }
+    else { md.Flavor.Document }
+}
+
+fn html_options(flavor: str, unsafe_html: bool, heading_ids: bool) -> md.Options {
+    md.Options { flavor: flavor_of(flavor), unsafe_html, heading_ids }
+}
+
+/// Renders a whole document to an HTML fragment.
+@derive(napi.Export)
+pub fn html(src: str, flavor: str, unsafe_html: bool, heading_ids: bool) -> str {
+    md.to_html_with(src, html_options(flavor, unsafe_html, heading_ids))
+}
+
+/// Renders a whole document to ANSI text `width` columns wide.
+@derive(napi.Export)
+pub fn ansi(src: str, width: u32, flavor: str) -> str {
+    let kind = flavor_of(flavor)
+    if kind == md.Flavor.Document { return md.to_ansi(src, width.to_u64()) }
+    let renderer = md.Renderer.ansi(width.to_u64(), kind)
+    let out = md.Out.new(src.len + 64)
+    renderer.feed(src, mut out)
+    renderer.finish_into(mut out)
+    out.finish()
+}
+
+/// An incremental renderer: each `write` returns the output that is final so
+/// far, `end` returns the rest.
+pub struct Stream {
+    renderer: md.Renderer
+}
+
+@derive(napi.Constructor)
+pub fn stream_new(ansi: bool, width: u32, flavor: str, unsafe_html: bool, heading_ids: bool) -> Stream {
+    if ansi {
+        Stream { renderer: md.Renderer.ansi(width.to_u64(), flavor_of(flavor)) }
+    } else {
+        Stream { renderer: md.Renderer.html(html_options(flavor, unsafe_html, heading_ids)) }
+    }
+}
+
+@derive(napi.Method)
+pub fn stream_write(mut s: Stream, chunk: str) -> str {
+    let out = md.Out.new(chunk.len + 64)
+    s.renderer.feed(chunk, mut out)
+    out.finish()
+}
+
+@derive(napi.Method)
+pub fn stream_end(mut s: Stream) -> str {
+    let out = md.Out.new(256)
+    s.renderer.finish_into(mut out)
+    s.renderer.reset()
+    out.finish()
+}
+
+@export("node_api_module_get_api_version_v1")
+pub fn api_version() -> i32 { 8 }
