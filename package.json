@@ -33,7 +33,7 @@
   "devDependencies": {
     "markdown-it": "^15.2.2",
     "marked": "^18.4.5",
-    "napi-blood": "github:platformatic/napi-blood#c4209d5e1de771b7f141de7d3a34cf5b382994bc"
+    "napi-blood": "^0.2.1"
   },
   "napi": {
     "binaryName": "md-blood",
