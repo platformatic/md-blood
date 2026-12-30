@@ -1,6 +1,6 @@
 {
   "name": "md-blood",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Fast Markdown to HTML and ANSI rendering for Node.js, powered by Blood's md package",
   "license": "MIT",
   "repository": {
