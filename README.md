@@ -98,7 +98,7 @@ await pipeline(createReadStream('README.md'), createStream({ flavor: 'gfm' }), p
 
 ## Limits
 
-- At most 65,535 `MarkdownStream` instances can be alive at once, a limit of the napi-blood runtime. Instances are released when they are garbage collected.
+- The number of live `MarkdownStream` instances is bounded only by memory. An instance is released when it is garbage collected.
 - The whole input and output of a call cross the JavaScript boundary as copies.
 - There are no prebuilt binaries for Windows, Linux arm64, musl or Intel Macs.
 
