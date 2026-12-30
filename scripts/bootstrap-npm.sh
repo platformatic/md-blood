@@ -29,8 +29,8 @@ Options:
              workflow with dry_run=true.
   -h, --help Show this help.
 
-Requires npm 11.5.1 or later, logged in (`npm login`) to an account that may
-publish these packages, and the GitHub CLI (`gh`) when a version is given.
+Requires npm 11.15.0 or later, logged in (`npm login`) to an account with 2FA
+that may publish these packages, and the GitHub CLI (`gh`) when a version is given.
 USAGE
 }
 
@@ -57,7 +57,7 @@ if ! user=$(npm whoami 2>/dev/null); then
   user=$(npm whoami)
 fi
 if ! npm trust --help >/dev/null 2>&1; then
-  echo "This npm ($(npm --version)) has no \`npm trust\`. Install npm 11.5.1 or later." >&2
+  echo "This npm ($(npm --version)) has no \`npm trust\`. Install npm 11.15.0 or later." >&2
   exit 1
 fi
 if [ -n "$version" ] && ! command -v gh >/dev/null 2>&1; then
@@ -91,25 +91,29 @@ JSON
     echo "Placeholder for ${name}. See https://github.com/${REPO}." > "${dir}/README.md"
     # npm also points `latest` at the first version of a new package; the
     # first real release moves it.
-    (cd "$dir" && npm publish --access public --tag bootstrap "${npm_flags[@]}")
+    (cd "$dir" && npm publish --access public --tag bootstrap ${npm_flags[@]+"${npm_flags[@]}"})
   fi
 
   if npm trust list "$name" 2>/dev/null | grep -q "$WORKFLOW_FILE"; then
     echo "trusted publisher already configured"
   else
     echo "registering ${REPO} ${WORKFLOW_FILE} as trusted publisher"
-    if ! npm trust github "$name" --file "$WORKFLOW_FILE" --repo "$REPO" --allow-publish -y "${npm_flags[@]}"; then
+    if ! npm trust github "$name" --file "$WORKFLOW_FILE" --repo "$REPO" --allow-publish -y ${npm_flags[@]+"${npm_flags[@]}"}; then
       echo >&2
       echo "Could not register the trusted publisher for ${name}." >&2
-      echo "A 401 here means the saved npm token may not manage packages: run \`npm login\` and run this script again." >&2
+      echo "- A 401 means the saved npm login cannot manage packages: run \`npm login\` and run this script again." >&2
+      echo "- If the package already trusts something else, see \`npm trust list ${name}\` and remove it with \`npm trust revoke ${name} --id=<id>\`." >&2
       exit 1
     fi
+    # npm asks for a pause between trust calls.
+    sleep 2
   fi
 done
 
 echo
 if [ -z "$version" ]; then
-  echo "npm setup done. Release within two days with:"
+  echo "npm setup done. The first publish must succeed within 2 days, or the"
+  echo "trust expires and has to be revoked and created again. Release with:"
   echo "  gh workflow run ${WORKFLOW_FILE} --repo ${REPO} --ref main -f version=0.1.0"
   exit 0
 fi

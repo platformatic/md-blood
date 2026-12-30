@@ -185,7 +185,8 @@ jobs:
           git push origin "HEAD:${GITHUB_REF}"
           git push origin "$TAG"
 
-      # Platform packages first: the root package depends on them.
+      # Platform packages first: the root package depends on them. Trusted
+      # publishing adds provenance by itself.
       - name: Publish to npm
         if: ${{ !inputs.dry_run }}
         env:
@@ -193,7 +194,7 @@ jobs:
         run: |
           set -euo pipefail
           for dir in npm/*/ .; do
-            (cd "$dir" && npm publish --provenance --access public --ignore-scripts --tag "$NPM_TAG")
+            (cd "$dir" && npm publish --access public --ignore-scripts --tag "$NPM_TAG")
           done
 
       - name: Create GitHub release
