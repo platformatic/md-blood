@@ -25,10 +25,10 @@ pub fn ansi(src: str, width: u32, flavor: str) -> str {
     let kind = flavor_of(flavor)
     if kind == md.Flavor.Document { return md.to_ansi(src, width.to_u64()) }
     let renderer = md.Renderer.ansi(width.to_u64(), kind)
-    let out = md.Out.new(src.len + 64)
+    let out = Vec.with_capacity<u8>(src.len + 64)
     renderer.feed(src, mut out)
     renderer.finish_into(mut out)
-    out.finish()
+    out.into_str_lossy()
 }
 
 /// An incremental renderer: each `write` returns the output that is final so
@@ -48,17 +48,17 @@ pub fn stream_new(ansi: bool, width: u32, flavor: str, unsafe_html: bool, headin
 
 @derive(napi.Method)
 pub fn stream_write(mut s: Stream, chunk: str) -> str {
-    let out = md.Out.new(chunk.len + 64)
+    let out = Vec.with_capacity<u8>(chunk.len + 64)
     s.renderer.feed(chunk, mut out)
-    out.finish()
+    out.into_str_lossy()
 }
 
 @derive(napi.Method)
 pub fn stream_end(mut s: Stream) -> str {
-    let out = md.Out.new(256)
+    let out = Vec.with_capacity<u8>(256)
     s.renderer.finish_into(mut out)
     s.renderer.reset()
-    out.finish()
+    out.into_str_lossy()
 }
 
 @export("node_api_module_get_api_version_v1")
