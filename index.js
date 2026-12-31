@@ -52,18 +52,25 @@ function htmlOptions (options) {
   }
 }
 
-function toHtml (markdown, options) {
+function htmlWith (native, markdown, options) {
   textOf('markdown', markdown)
   const { flavor, unsafeHtml, headingIds } = htmlOptions(objectOf(options))
-  return binding.html(markdown, flavor, unsafeHtml, headingIds)
+  return native(markdown, flavor, unsafeHtml, headingIds)
 }
 
-function toAnsi (markdown, options) {
+function ansiWith (native, markdown, options) {
   textOf('markdown', markdown)
   options = objectOf(options)
   const flavor = oneOf('flavor', options.flavor, FLAVORS, 'document')
-  return binding.ansi(markdown, widthOf(options.width), flavor)
+  return native(markdown, widthOf(options.width), flavor)
 }
+
+const toHtml = (markdown, options) => htmlWith(binding.html, markdown, options)
+const toAnsi = (markdown, options) => ansiWith(binding.ansi, markdown, options)
+
+// The asynchronous forms reject where the synchronous ones throw.
+const toHtmlAsync = async (markdown, options) => htmlWith(binding.html_async, markdown, options)
+const toAnsiAsync = async (markdown, options) => ansiWith(binding.ansi_async, markdown, options)
 
 class MarkdownStream {
   #native
@@ -127,5 +134,5 @@ function createStream (options) {
   })
 }
 
-module.exports = { toHtml, toAnsi, MarkdownStream, createStream }
+module.exports = { toHtml, toAnsi, toHtmlAsync, toAnsiAsync, MarkdownStream, createStream }
 module.exports.default = module.exports

@@ -33,6 +33,12 @@ export declare function toHtml(markdown: string, options?: HtmlOptions): string
 /** Renders Markdown to text styled with ANSI escape sequences. */
 export declare function toAnsi(markdown: string, options?: AnsiOptions): string
 
+/** Like `toHtml`, on a thread of the libuv pool. Bad arguments reject the promise. */
+export declare function toHtmlAsync(markdown: string, options?: HtmlOptions): Promise<string>
+
+/** Like `toAnsi`, on a thread of the libuv pool. Bad arguments reject the promise. */
+export declare function toAnsiAsync(markdown: string, options?: AnsiOptions): Promise<string>
+
 /** Renders a document that arrives in chunks. */
 export declare class MarkdownStream {
   constructor(options?: StreamOptions)

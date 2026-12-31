@@ -5,7 +5,7 @@ const { Readable } = require('node:stream')
 const { text } = require('node:stream/consumers')
 const { test } = require('node:test')
 
-const { toHtml, toAnsi, MarkdownStream, createStream } = require('..')
+const { toHtml, toAnsi, toHtmlAsync, toAnsiAsync, MarkdownStream, createStream } = require('..')
 
 test('toHtml renders the document flavor with heading ids', () => {
   assert.equal(toHtml('# Notes'), '<h1 id="notes">Notes</h1>\n')
@@ -87,4 +87,31 @@ test('arguments are validated', () => {
   assert.throws(() => toAnsi('', { width: 0 }), { name: 'TypeError', message: 'width must be a positive integer' })
   assert.throws(() => new MarkdownStream({ format: 'pdf' }), { name: 'TypeError', message: /format must be one of/ })
   assert.throws(() => new MarkdownStream().write(1), { name: 'TypeError', message: /chunk must be/ })
+})
+
+test('the asynchronous functions give the same results as the synchronous ones', async () => {
+  const markdown = '# Title\n\nSome *text* with `code`, a [link](https://example.com) and caf\u00e9 \u{1f600}.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n'
+  assert.equal(await toHtmlAsync(markdown), toHtml(markdown))
+  for (const flavor of ['document', 'commonmark', 'gfm']) {
+    const options = { flavor, unsafeHtml: true, headingIds: true }
+    assert.equal(await toHtmlAsync(markdown, options), toHtml(markdown, options))
+    assert.equal(await toAnsiAsync(markdown, { flavor, width: 40 }), toAnsi(markdown, { flavor, width: 40 }))
+  }
+  assert.equal(await toAnsiAsync(markdown), toAnsi(markdown))
+})
+
+test('asynchronous calls return before the work is done and can overlap', async () => {
+  const documents = Array.from({ length: 32 }, (_, i) => `# Document ${i}\n\n` + `- item ${i}\n`.repeat(200))
+  let ticks = 0
+  const pending = Promise.all(documents.map((markdown) => toHtmlAsync(markdown)))
+  setImmediate(() => ticks++)
+  const results = await pending
+  assert.equal(ticks, 1)
+  results.forEach((html, i) => assert.equal(html, toHtml(documents[i])))
+})
+
+test('the asynchronous functions reject bad arguments', async () => {
+  await assert.rejects(toHtmlAsync(1), { name: 'TypeError', message: 'markdown must be a string' })
+  await assert.rejects(toHtmlAsync('x', { flavor: 'nope' }), TypeError)
+  await assert.rejects(toAnsiAsync('x', { width: 0 }), { name: 'TypeError', message: 'width must be a positive integer' })
 })

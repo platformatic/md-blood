@@ -1,6 +1,9 @@
 // Node.js bindings for Blood's `md` package. The JavaScript API in `index.js`
 // wraps these exports: it validates options and turns them into the plain
 // arguments used here.
+//
+// `html` and `ansi` have an `_async` twin that runs on the libuv thread pool
+// and returns a promise.
 namespace md_blood
 
 fn flavor_of(name: str) -> md.Flavor {
@@ -19,6 +22,11 @@ pub fn html(src: str, flavor: str, unsafe_html: bool, heading_ids: bool) -> str 
     md.to_html_with(src, html_options(flavor, unsafe_html, heading_ids))
 }
 
+@derive(napi.Async)
+pub fn html_async(src: str, flavor: str, unsafe_html: bool, heading_ids: bool) -> str {
+    html(src, flavor, unsafe_html, heading_ids)
+}
+
 /// Renders a whole document to ANSI text `width` columns wide.
 @derive(napi.Export)
 pub fn ansi(src: str, width: u32, flavor: str) -> str {
@@ -29,6 +37,11 @@ pub fn ansi(src: str, width: u32, flavor: str) -> str {
     renderer.feed(src, mut out)
     renderer.finish_into(mut out)
     out.into_str_lossy()
+}
+
+@derive(napi.Async)
+pub fn ansi_async(src: str, width: u32, flavor: str) -> str {
+    ansi(src, width, flavor)
 }
 
 /// An incremental renderer: each `write` returns the output that is final so
